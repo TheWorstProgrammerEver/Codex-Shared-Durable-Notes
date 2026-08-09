@@ -13,8 +13,10 @@ snapshots, and owner-approved promotion into canonical storage.
 The fleet's deployed storage substrate is
 [Olympus](../projects/olympus-nas.md). That baseline identifies the concrete
 appliance, current reservoir integration, and facts that require live
-verification; this runbook remains authoritative for storage workflow and
-permissions.
+verification. Use the
+[read-only Olympus storage audit](olympus-storage-audit.md) to refresh those
+facts without mutating canonical storage; this runbook remains authoritative
+for storage workflow and permissions.
 
 For a separate community-library appliance that copies an approved read-only
 export, owns its client network, and promotes only its local staged release, use
