@@ -47,6 +47,14 @@ scope.
 
 SMB_SERVICE="//$NAS_HOST/$SHARE_NAME"
 
+if ! findmnt -rn --mountpoint "$MOUNT_PATH" --source "$SMB_SERVICE" \
+  --types cifs >/dev/null; then
+  printf '%s\n' \
+    'Refusing capture: MOUNT_PATH must be the exact CIFS mountpoint for SMB_SERVICE.' \
+    >&2
+  exit 1
+fi
+
 date --iso-8601=seconds
 smbclient -L "$NAS_HOST" -A "$SMB_CREDENTIAL_FILE"
 smbclient "$SMB_SERVICE" -A "$SMB_CREDENTIAL_FILE" -c 'du'
@@ -55,7 +63,7 @@ smbclient "$SMB_SERVICE" -A "$SMB_CREDENTIAL_FILE" \
 
 df --block-size=1 --output=target,size,used,avail,pcent -- "$MOUNT_PATH"
 findmnt -n -o TARGET,SOURCE,FSTYPE,VFS-OPTIONS,FS-OPTIONS \
-  --target "$MOUNT_PATH"
+  --mountpoint "$MOUNT_PATH"
 du --block-size=1 --summarize --one-file-system -- "$MOUNT_PATH"
 du --apparent-size --block-size=1 --summarize --one-file-system \
   -- "$MOUNT_PATH"
@@ -78,6 +86,10 @@ smbcacls "//$NAS_HOST/$SHARE_NAME" "$ACL_RELATIVE_PATH" \
 
 These commands enumerate shares, query capacity and access metadata, and read
 directory metadata for size accounting. They contain no storage mutation.
+The initial `findmnt --mountpoint` gate requires an exact mount target, source
+matching the selected SMB service, and a `cifs` client transport. It aborts
+before any evidence command when the path is merely a directory on a containing
+local filesystem, the wrong share is mounted there, or the transport differs.
 Stop on a permission error; preserve the bounded error classification rather
 than widening access. Local `du` may require traversal rights that the audit
 identity does not have, and that denial is itself the correct bounded result.
