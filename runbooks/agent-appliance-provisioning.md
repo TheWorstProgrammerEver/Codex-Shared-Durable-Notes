@@ -62,8 +62,8 @@ The image, installer, and runner own:
 - protected secret placement and removal of bootstrap copies;
 - account-owned mutable home directories and ancestors;
 - populated Git checkouts, clean-tree gates, and revision verification;
-- systemd unit generation, runtime environment, enablement, re-arming, and
-  exact-unit status checks;
+- systemd unit generation, explicit publication ownership and modes, runtime
+  environment, enablement, re-arming, and exact-unit status checks;
 - SSH key installation and the final authentication-policy cutover; and
 - static checks, live canaries, reboot checks, and bounded recovery.
 
@@ -108,10 +108,13 @@ generated notes, logs, or validation reports.
 8. **Realize task intent.** Convert each natural-language recurring task into an
    inspectable definition using a reviewed adapter. Keep role-specific work
    delegators in the overlay.
-9. **Validate statically and live.** Verify protected files, ownership,
-   checkouts, installed skills, generated definitions, exact installed units,
-   one harmless service canary per task, timer enablement/activity/finite next
-   trigger, bounded observability, and empty bootstrap-secret storage.
+9. **Validate statically and live.** Exercise installation and reinstallation
+   under umask `077`; inspect exact system-unit ownership and modes and run
+   static verification as an ordinary user; then start each exact installed
+   service through the target manager with a harmless canary. Scan synthetic
+   authentication sentinels across process and output surfaces, and also verify
+   timer enablement/activity/finite next trigger, bounded observability, and
+   empty bootstrap-secret storage.
 10. **Harden SSH transactionally.** Validate the complete candidate, reload
     rather than stop SSH, and inspect the effective target-user policy,
     including `Match` overrides. Require both `PasswordAuthentication no` and
@@ -149,9 +152,18 @@ The following checks must pass before the first dependent automatic step:
   explicit `PATH` containing the matching runtime. An npm launcher with an
   `env node` shebang can pass an interactive check and still fail under
   systemd.
-- **Installed service:** static unit verification is followed by a start
-  through the target system manager. This proves the actual account, paths,
-  namespace, interpreter, and environment reach `ExecStart`.
+- **System-unit publication:** publish system service and timer files with
+  explicit, inspectable ownership and modes instead of inheriting ambient
+  umask; the normal system-unit policy is root-owned `0644`. Exercise both
+  installation and reinstallation under umask `077`, prove the exact metadata
+  and static verification as an ordinary user, then run a harmless canary
+  through the target manager against the exact installed unit.
+- **Authentication-helper boundary:** keep private-key-derived assertions and
+  access tokens out of child argv, exported environments, service status,
+  shell tracing, logs, and error projections. Use a protected descriptor/stdin
+  boundary or an in-process adapter with only the required secret capability,
+  then scan every listed surface and bounded failure with distinct synthetic
+  assertion and token sentinels.
 - **Recurring timer:** every enabled timer is enabled, active, and armed with a
   finite future activation. After final unit publication and `daemon-reload`,
   reinstallers deliberately restart or otherwise re-arm an already-active
@@ -166,9 +178,15 @@ The following checks must pass before the first dependent automatic step:
 
 Use the coding-style skill's detailed
 [packaged-runtime verification](https://github.com/TheWorstProgrammerEver/codex-skills/blob/main/coding-style/references/packaged-runtime-verification.md)
-and
+for target-manager proof,
+[systemd interactive descriptor routing](https://github.com/TheWorstProgrammerEver/codex-skills/blob/main/coding-style/references/systemd-interactive-descriptors.md)
+for descriptor and log routing,
+[external-effect security boundaries](https://github.com/TheWorstProgrammerEver/codex-skills/blob/main/coding-style/references/general-implementation.md#prompt-driven-external-effect-execution)
+for minimal child environments and in-process adapters,
+[sentinel security-contract tests](https://github.com/TheWorstProgrammerEver/codex-skills/blob/main/coding-style/references/automated-testing.md#prompt-driven-external-effect-tests)
+for boundary scans, and
 [systemd timer lifecycle](https://github.com/TheWorstProgrammerEver/codex-skills/blob/main/coding-style/references/systemd-timer-lifecycle.md)
-guidance for implementation and tests. The
+for re-arming mechanics. The
 [GitHub App PR Workflow](github-app-pr-workflow.md) owns scoped repository
 authentication and publication mechanics.
 
@@ -300,6 +318,14 @@ At minimum, record:
 - baseline and overlay definitions reviewed;
 - deterministic setup and cognition checkpoints complete;
 - every recurring task definition parsed and adapter reviewed;
+- installation and reinstallation under umask `077` published every system unit
+  with its exact expected ownership and mode, normally root-owned `0644`;
+- ordinary-user static unit verification passed, followed by an exact-unit
+  canary through the target system manager;
+- distinct synthetic assertion and token sentinels were absent from child argv,
+  exported environments, service status, shell tracing, logs, and bounded error
+  projections while the helper used its protected descriptor/stdin or in-process
+  boundary;
 - every enabled task's static check, live canary, enabled state, active state,
   finite next trigger, and post-reboot re-arm proof;
 - both SSH key paths, the effective target-user denial of password and
