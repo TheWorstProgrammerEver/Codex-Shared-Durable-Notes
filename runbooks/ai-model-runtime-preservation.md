@@ -6,6 +6,14 @@ manager cache is not a restorable offline capability. Preserve the exact model,
 licence, dependency, runtime, platform, test, and backup evidence as one
 auditable collection.
 
+Checksums prove byte integrity, not manifest or catalog authenticity. For every
+long-lived collection, apply the immutable-acquisition guidance's canonical
+[authenticated catalog, accepted-head, authority-lifecycle, and recovery
+contract](https://github.com/TheWorstProgrammerEver/codex-skills/blob/main/coding-style/references/immutable-artifact-acquisition.md#authenticate-long-lived-catalogs).
+Promotion, replication, scrub, and restore require the exact jointly
+checkpointed head and matching signed receipts; a self-consistent payload plus
+recomputed checksums is not trusted.
+
 Keep the generic mechanics canonical elsewhere:
 
 - use the coding-style skill's
@@ -113,7 +121,7 @@ stable artifact ID. At minimum record:
 | Repository completeness | Full pinned repository revision; submodule commits; Git LFS object identities and verified payload files, not pointer files; required branches or refs only when an immutable commit cannot represent necessary release evidence. |
 | Licence evidence | One record per component or variant, including weights, code, tokenizer, configuration, dataset, voice, adapter, and runtime; exact licence name/version; captured text or evidence path and digest; source; review/acceptance time; material use, distribution, attribution, or access constraints. Do not record acquisition credentials or private account details. |
 | Model dependencies | Required tokenizer, vocabulary, sentencepiece data, encoder, VAE, scheduler, control model, phonemizer, voice, font, codec, custom node, and remote/custom code artifact IDs; exact versions or commits; required/optional role; licence record; file identities. |
-| Provenance | Acquisition recipe and trusted checksum source; source artifact IDs; model card and documentation identities; security or revocation state; SBOM references where produced. A source URL alone is not provenance or identity. |
+| Provenance | Acquisition recipe and trusted checksum source; authenticated catalog-root, signer-policy, accepted-head, and receipt evidence under the linked generic contract; source artifact IDs; model card and documentation identities; security or revocation state; SBOM references where produced. A source URL alone is not provenance or identity, and local custody signing does not invent publisher attestation. |
 | Derivation | Parent artifact IDs and source digests; conversion tool repository and exact commit; reviewed command with secrets and private paths excluded; dependency/environment identity; output format; quantization or conversion parameters; every output length and digest; replay and semantic-test results. |
 | Runtime and packages | Runtime source/release identity; source archive and extracted-tree identities; interpreter/compiler/build-tool versions; lockfiles; complete wheels, sdists, Conda, OS, Node, or other offline package artifact IDs; installers; runtime licence records. |
 | OCI and platform matrix | Image index and platform-specific manifest/config/layer digests for every required OS/architecture; target OS and architecture; CPU/GPU backend; accelerator and memory constraints; minimum/maximum tested driver, firmware, CUDA, ROCm, Metal, Vulkan, or other host compatibility. A container does not contain or prove the host kernel, firmware, GPU driver, or container runtime. |
