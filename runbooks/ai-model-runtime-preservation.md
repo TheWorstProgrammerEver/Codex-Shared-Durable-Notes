@@ -30,7 +30,11 @@ Keep the generic mechanics canonical elsewhere:
   semantic fixtures must agree; and
 - use the Offline Reservoir
   [shared-storage model](offline-reservoir-shared-storage.md) for proposal,
-  canonical-write, snapshot, retention, and restore ownership.
+  canonical-write, snapshot, retention, and restore ownership; and
+- use the
+  [read-only Olympus storage audit](olympus-storage-audit.md) before Olympus
+  capacity, quota, ACL, backup, or restore evidence informs an acquisition or
+  preservation decision.
 
 This runbook composes those controls for AI artifacts. It does not weaken or
 fork their acquisition, runtime, or storage procedures.

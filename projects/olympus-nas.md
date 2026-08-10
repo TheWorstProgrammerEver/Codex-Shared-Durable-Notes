@@ -39,8 +39,12 @@ Treat mutable administrative state as live evidence, not as timeless shared
 knowledge. Before relying on it for an operation, verify the installed
 firmware, pool filesystem, quotas, account and ACL grants, mount health, and
 current backup and restore-test status through an owner-approved management
-path. Keep credentials, private network details, device identifiers, private
-paths, and per-agent secret material out of shared notes.
+path. Use the
+[read-only Olympus storage audit](../runbooks/olympus-storage-audit.md) to
+separate exact constrained-client observations from owner/admin gates, retain
+live drift, and normalize capacity and quota figures without probing writes.
+Keep credentials, private network details, device identifiers, private paths,
+and per-agent secret material out of shared notes.
 
 ## Related Context
 
