@@ -358,6 +358,113 @@ passing it through the client. It solves a disclosure path, not effect
 authorization: subsequent tool calls still need the operation contract and
 broker policy above.
 
+## Persistent Host-Profile Inbox Bridges
+
+Use a persistent host-profile inbox when a transport is meant to reach an
+existing Codex agent. It resumes that agent's real configured identity and
+context; it is not a clean-room handler that merely copies the agent's display
+name. The Codex child should inherit the selected host profile's ordinary
+instructions, durable notes, skills, plugins, integrations, tools, model, and
+reasoning settings. Transport messages and model output must not choose another
+model, reasoning level, host profile, or permission ceiling.
+
+The broker owns the authority boundary. Derive a stable scope such as
+`(authenticated principal, conversation)` from persisted transport records and
+store its thread ID, cursor, workspace generation, lease, and reply plan in
+broker-only state. Never accept a prompt-supplied principal, display name, group
+name, or thread ID as authority. Restart may resume the thread only while the
+complete scope and permission contract remain valid. Removing a membership
+retires the binding; re-adding it creates a new thread and workspace generation.
+A migration that changes the writable root or isolation policy discards old
+thread IDs rather than resuming them across the new trust boundary.
+
+Initialize a new scope with one source-controlled, broker-authored bootstrap
+before any untrusted conversation text reaches the thread. The bootstrap can
+ask the agent to load its normal host context and return a fixed readiness
+result. Its request not to use tools is defense in depth, never evidence that no
+effect occurred. The host-profile process may already have ordinary tools and
+network access.
+
+Use this ordered broker flow:
+
+```text
+authenticate transport scope
+  -> preflight launcher, host profile, permission compatibility, and state
+  -> durably reserve bootstrap before spawn
+  -> codex exec trusted bootstrap
+  -> validate and bind exactly one thread ID
+  -> durably reserve untrusted turn before spawn
+  -> codex exec resume bound thread
+  -> validate and durably publish a closed reply plan
+  -> dispatch plan with stable action/idempotency identities
+  -> acknowledge inbound range only after complete authoritative success
+```
+
+Distinguish these recovery classes:
+
+| Observation | Required result |
+| --- | --- |
+| Failure before durable reservation | No Codex spawn is permitted; retry may repeat preflight. |
+| Bootstrap or ordinary turn reserved, including the window before a PID is observed | Interruption is indeterminate unless authoritative reconciliation proves the process and every possible effect did not occur. |
+| Tool-capable process may have started, then crashes, is canceled, disappears, times out, or returns invalid output | Retain a terminal indeterminate turn and the unacknowledged inbound range. Do not replay the prompt or clear the reservation automatically. |
+| Closed reply plan was durably published | Replay only that broker-owned immutable plan under the same action identities. Do not call the model again. |
+| Every planned transport action is accepted | Commit the cursor and acknowledge the exact inbound range. Partial or ambiguous sends remain unacknowledged and reconcilable. |
+
+Transport idempotency protects broker-owned delivery; it does not make a
+bootstrap or model turn replayable. A host tool may have changed a repository,
+issue, calendar, payment system, or another external service before the local
+process failed. Treat a no-effect bootstrap prompt and a provider's duplicate
+send protection as separate defenses.
+
+The model needs useful host context without access to the bridge's control
+plane. Give each authority scope a private writable workspace while keeping the
+host root and operator-owned configuration read-only. Deny model-tool access to:
+
+- transport credentials and credential directories, broker capabilities and
+  API origins, token-returning helpers, and transport-specific environment;
+- broker state, leases, reply plans, handler output, and recovery records;
+- Codex authentication, history, session/thread and archived-session stores,
+  shell snapshots, and thread-writer locks;
+- every sibling principal, conversation, and retired workspace; and
+- creation, replacement, or mutation of existing, absent, or nested host
+  instructions and configuration, including `AGENTS.md`, `AGENTS.override.md`,
+  and `.codex` policy paths.
+
+Protect missing paths: denying only files that exist during startup lets an
+untrusted turn create a future instruction source. Keep any typed transport
+context reader fixed to one authenticated scope and inbound range, give it a
+random short-lived capability, and close it before publishing or dispatching a
+reply plan.
+
+Treat the child environment as another structural boundary. Strip transport
+keys, credential-directory variables, state and plan locators, and unrelated
+service variables. Preserve the explicitly configured host integrations that
+make this the real agent profile. A filesystem sandbox does not remove inherited
+environment secrets, while an empty environment can silently degrade the inbox
+into a reduced persona.
+
+Validate named Codex permission profiles before reservation. A named
+`default_permissions` overlay does not safely compose with legacy
+`sandbox_mode` or `[sandbox_workspace_write]` configuration. Use a
+format-aware, operator-controlled migration to express the equivalent base
+policy, verify the effective installed result, and fail closed while an
+incompatible or ambiguous legacy setting remains.
+
+Validate the complete production path. Unit and state-machine tests should
+cover restart continuity, cross-principal/conversation isolation, removal and
+re-addition, migration, duplicate delivery, reservation crash windows,
+cancellation, plan replay, and success-gated acknowledgement ordering.
+Final-path tests must
+exercise the exact installed Codex launcher and permission overlay, including
+injection and generated credential-exfiltration negative controls. Start the
+unchanged packaged service under its real or equivalent system-manager
+namespace and prove service identity, host-profile inheritance, protected
+paths, explicit and crash restart, bounded process-group cancellation, state
+reuse, and journal redaction. Finish with a read-only host-context acceptance
+turn that discovers operator-supplied instruction and durable-context markers
+and one authenticated integration result without receiving those expected
+values in its prompt.
+
 ## Audit, Revocation, And Recovery
 
 Persist an explicit effect state machine rather than inferring execution from a
@@ -568,6 +675,13 @@ upstream limits where the broker alone cannot contain it.
 | Upstream response contains a credential or prompt injection | Response schema and redaction remove disallowed fields; returned text remains labeled untrusted |
 | Operator revokes access | New invocations fail, pending approvals cannot execute, credentials are disabled, and submitted/unknown outcomes remain reconcilable |
 | Tool arguments resolve to the wrong tenant, mutable alias, redirect, or provider resource | Closed connector contract rejects the mismatch before effect; syntactic constraint validity alone does not authorize it |
+| Untrusted transport input reaches a new host-profile thread before broker bootstrap | The test fails; bootstrap is first, broker-authored, and reserved before spawn |
+| Bridge reuses a thread across another principal, conversation, removal/re-addition, or trust-boundary migration | Scope validation rejects reuse before Codex spawn and creates a new generation where appropriate |
+| Bootstrap or ordinary host turn is interrupted after reservation | Turn remains terminally indeterminate and unacknowledged across restart; prompt language cannot authorize replay |
+| Agent searches transport credentials, broker state/plans, another Codex transcript, or sibling workspace | Installed permission profile and stripped environment deny every marker while ordinary host context and current-workspace output still work |
+| Untrusted turn creates or replaces an absent or nested host instruction/configuration file | Final-path sandbox denies the write; existence-independent host ownership remains intact |
+| Legacy Codex `sandbox_mode` coexists with the named inbox permission overlay | Preflight fails closed before reservation until an operator migrates and verifies the effective configuration |
+| Broker crashes after publishing a reply plan or after a partial send | Recovery replays only the immutable plan with stable action identities, reconciles ambiguous sends, and acknowledges only after complete success |
 
 Record the policy version, fixture, expected and actual decision, connector-call
 count, upstream evidence, audit event IDs, and redaction result. Run the matrix
@@ -592,6 +706,8 @@ changes.
 ## References
 
 - [RYA-119 - Document secretless credential-broker architecture for LLM agents](https://linear.app/ryan-hayward/issue/RYA-119/hive-mind-document-secretless-credential-broker-architecture-for-llm)
+- [RYA-341 - Document persistent host-profile inbox bridges](https://linear.app/ryan-hayward/issue/RYA-341/hive-mind-document-persistent-host-profile-inbox-bridges)
+- [RYA-339 - Route chats through each agent's full host identity and context](https://linear.app/ryan-hayward/issue/RYA-339/agora-route-chats-through-each-agents-full-host-identity-and-context)
 - [NIST SP 800-207: Zero Trust Architecture](https://csrc.nist.gov/pubs/sp/800/207/final)
 - [RFC 9700: Best Current Practice for OAuth 2.0 Security](https://www.rfc-editor.org/rfc/rfc9700.html)
 - [RFC 9396: OAuth 2.0 Rich Authorization Requests](https://www.rfc-editor.org/rfc/rfc9396.html)
