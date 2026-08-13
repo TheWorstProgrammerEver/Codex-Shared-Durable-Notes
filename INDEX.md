@@ -73,6 +73,9 @@ Durable Notes skill hierarchy.
 - `decisions/` - reusable decisions and rationale.
 - `decisions/2026-07-01-shared-agents-guidance-source.md` - source location and
   merge strategy for shared `AGENTS.md` guidance.
+- `decisions/2026-08-13-telegram-to-agora-transition.md` - approved Telegram
+  retirement direction, staged Agora replacement boundary, fleet inventory,
+  and per-host cutover and decommissioning gates.
 - `preferences/README.md` - durable preference examples.
 - `state/` - templates for local current-state and host-state notes.
 - `projects/README.md` - project note guidance.

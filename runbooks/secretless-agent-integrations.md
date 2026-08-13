@@ -702,6 +702,9 @@ changes.
 - `runbooks/agent-payment-authority.md` is the specialized extension for moving
   value, with aggregate budgets, custody, rail adapters, and reconciliation.
   It is not replaced by this general integration boundary.
+- `decisions/2026-08-13-telegram-to-agora-transition.md` records the staged
+  Telegram retirement and Agora replacement boundary. Agora implementation
+  evidence referenced here does not prove production or fleet availability.
 
 ## References
 
