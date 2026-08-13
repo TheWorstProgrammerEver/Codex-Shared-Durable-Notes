@@ -37,6 +37,12 @@ A Linear work or review delegator is an overlay, not part of the appliance
 baseline. The same rule applies to messaging, email, payments, and every other
 integration that can cause an external effect.
 
+During the staged Telegram-to-Agora migration, apply the
+[transition decision](../decisions/2026-08-13-telegram-to-agora-transition.md)
+to messaging overlays. Neither the approved replacement direction nor one
+local/LAN success proves that a host has a production route, and the decision
+does not authorize removal of a host's existing integration.
+
 Two role checks keep that boundary honest:
 
 - A reviewer may add a Linear review adapter, reviewer-specific credentials,
